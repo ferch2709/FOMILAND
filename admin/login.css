@@ -54,28 +54,29 @@ form .username{
     transition: .5s;
 }
 
-.username span::before{
+.username input:focus ~ label,
+.username input:valid ~ label {
+    top: -5px;
+    color: #2691d9; /* Cambié el azul por uno más suave, puedes dejar 'blue' si prefieres */
+}
+
+/* Para que la línea de abajo también se mantenga activa */
+.username input:focus ~ span::before,
+.username input:valid ~ span::before {
+    width: 100%;
+}
+
+/* AJUSTE EXTRA: Para que la animación se vea bien, cambia el width inicial de la línea a 0 */
+.username span::before {
     content: " ";
     position: absolute;
     top: 40px;
     left: 0;
-    width: 100%;
+    width: 0%; /* Cambia 100% por 0% aquí para que se anime al entrar */
     height: 2px;
     background: rgb(1, 107, 49);
     transition: .5s;
 }
-
-.username input:focus ~ label,
-.username input:focus ~ label{
-    top:-5px;
-    color: blue;
-}
-
-.username input:focus ~ span:before,
-.username input:focus ~ span:before{
-    width: 100%;
-}
-
 .recordar{
     margin:-5px 0 20px 5px;
     color: rgb(229, 8, 236);
