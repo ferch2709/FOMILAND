@@ -1,0 +1,162 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Global ──
+   Fixes universales para Safari iOS, Chrome Android y escritorio.
+   - text-size-adjust: evita que Safari/Chrome escalen el texto en rotacion
+   - overscroll-behavior: mata el rubber band / pull-to-refresh global
+   - tap-highlight: quita el flash gris al tocar en iOS/Android
+   - touch-action: pan-y permite scroll vertical sin zoom pinch accidental
+   - font-smoothing: texto limpio en retina */
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+body {
+  overscroll-behavior: none;
+  /* Usar small viewport height como base: se mantiene estable con el toolbar
+     de iOS 26 Safari Liquid Glass y el Chrome URL bar dinamico */
+  min-height: 100svh;
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+}
+
+/* iOS zoom fix: inputs < 16px hacen que Safari haga zoom al enfocar.
+   Forzar minimo 16px en controles de texto. */
+input,
+textarea,
+select {
+  font-size: max(16px, 1em);
+}
+
+/* ── App-like feel ──
+   Bloquear seleccion de texto + drag de imagenes en superficies de shell
+   para que se sienta como una app nativa. Inputs/textareas se restauran abajo. */
+[data-app-shell] {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+[data-app-shell] img {
+  -webkit-user-drag: none;
+  -khtml-user-drag: none;
+  -moz-user-drag: none;
+  -o-user-drag: none;
+  user-drag: none;
+}
+[data-app-shell] input,
+[data-app-shell] textarea,
+[data-app-shell] [contenteditable='true'] {
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+  user-select: text;
+}
+
+/* ── Content container ── */
+.content-container {
+  @apply mx-auto w-full max-w-[1440px] px-6;
+}
+
+/* ── Scrollbar hide ── */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ── Button/link press feedback ──
+   Transition uses Emil's ease-out curve so the scale feels like real button presses.
+   transition-colors/background-color/box-shadow stays per-component to avoid conflicts.
+   Opt-out with data-no-press on elements where scale feels wrong (e.g. full-width list rows). */
+button,
+a {
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+button:active:not(:disabled):not([data-no-press]),
+a:active:not(:disabled):not([data-no-press]) {
+  transform: scale(0.97);
+}
+
+/* ── Badge pop enter ──
+   Zero-layout keyframe for pills/badges appearing inside a trigger.
+   Exit is instant (React unmounts); enter uses compositor props only. */
+@keyframes badge-pop-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.animate-badge-pop-in {
+  animation: badge-pop-in 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  transform-origin: center;
+}
+
+/* ── Shake ──
+   One-shot haptic-like feedback for rejected input.
+   Apple's shake curve — feels like a physical "no". */
+@keyframes shake-x {
+  0% {
+    transform: translateX(0);
+  }
+  15% {
+    transform: translateX(-5px);
+  }
+  35% {
+    transform: translateX(5px);
+  }
+  55% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+.animate-shake-x {
+  animation: shake-x 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+/* ── Hide number input spinners ──
+   Applied to any input that doesn't want the native step controls. */
+.no-spinner::-webkit-inner-spin-button,
+.no-spinner::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.no-spinner {
+  -moz-appearance: textfield;
+}
+
+/* ── Reduced motion ──
+   Keep short transitions for opacity/color so state changes remain comprehensible,
+   but kill any long or transform-heavy animation. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 150ms !important;
+    scroll-behavior: auto !important;
+  }
+}

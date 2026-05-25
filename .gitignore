@@ -1,0 +1,15 @@
+node_modules
+node_modules.nosync
+dist/
+.env
+.env.local
+.DS_Store
+*.log
+.claude/
+.playwright-cli/
+tmp/
+.mcp.json
+docs/superpowers/
+client/client/
+.worktrees/
+.vercel
