@@ -4,7 +4,7 @@ Sistema de catálogo público B2B e inventario para **Fomi de Veracruz** — tie
 
 Proyecto universitario UCC — 6to semestre, equipo de 5.
 
-**Producción:** [fomiver.emilioaguirre.dev](https://fomiver.emilioaguirre.dev)
+**Producción:** [www.fomiver.com](https://www.fomiver.com)
 
 ---
 

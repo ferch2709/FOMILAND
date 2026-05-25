@@ -11,7 +11,7 @@ const options = {
         'API del sistema de catálogo e inventario Fomiver. Requiere autenticación JWT de Supabase para los endpoints de administración.',
     },
     servers: [
-      { url: 'https://fomiver.emilioaguirre.dev', description: 'Producción' },
+      { url: 'https://www.fomiver.com', description: 'Producción' },
       { url: 'http://localhost:3000', description: 'Desarrollo local' },
     ],
     components: {
