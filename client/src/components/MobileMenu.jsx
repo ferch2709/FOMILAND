@@ -19,6 +19,7 @@ function MobileMenu({
   onSessionClick,
   onLogout,
   onOpenOrders,
+  onOpenProfile,
 }) {
   return (
     <Dialog.Root
@@ -94,6 +95,17 @@ function MobileMenu({
                 >
                   <Receipt className="size-4" />
                   Mis órdenes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenProfile?.();
+                    onClose();
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-700 transition-colors duration-150 ease-out hover:bg-slate-100"
+                >
+                  <User className="size-4" />
+                  Editar perfil
                 </button>
                 <button
                   type="button"

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import CatalogCartDrawer from '../components/CatalogCartDrawer';
 import MisOrdenesDrawer from '../components/MisOrdenesDrawer';
+import EditarPerfilDrawer from '../components/EditarPerfilDrawer';
 import MobileSearchDrawer from '../components/MobileSearchDrawer';
 import TopBar from '../components/TopBar';
 import SiteHeader from '../components/SiteHeader';
@@ -10,7 +11,7 @@ import MobileMenu from '../components/MobileMenu';
 import SiteFooter from '../components/SiteFooter';
 import WhatsAppButton from '../components/WhatsAppButton';
 import { useCustomerSession } from '../context/CustomerSessionContext';
-import { publicApi } from '../lib/api';
+import { customerApi, publicApi } from '../lib/api';
 import { createEmptyFacetState } from '../lib/catalog';
 import {
   createCheckoutPayload,
@@ -97,10 +98,19 @@ function CatalogPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [ordersOpen, setOrdersOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const handleOrdersClick = () => {
     if (isAuthenticated) {
       setOrdersOpen(true);
+    } else {
+      startLogin(`${location.pathname}${location.search}`);
+    }
+  };
+
+  const handleProfileClick = () => {
+    if (isAuthenticated) {
+      setProfileOpen(true);
     } else {
       startLogin(`${location.pathname}${location.search}`);
     }
@@ -219,19 +229,6 @@ function CatalogPage() {
     [selectedFacets],
   );
 
-  const checkoutPayload = useMemo(
-    () =>
-      cartItems.length > 0
-        ? createCheckoutPayload({
-            items: cartItems,
-            customerId: customer?.id || null,
-            customerEmail: customer?.email || '',
-            customerDisplayName: customer?.displayName || '',
-          })
-        : null,
-    [cartItems, customer],
-  );
-
   const handleSessionClick = () => {
     if (isAuthenticated) {
       navigate('/pedido');
@@ -321,7 +318,18 @@ function CatalogPage() {
     }
 
     try {
-      await sendCheckoutViaWhatsApp(checkoutPayload);
+      const profileRes = await customerApi.get('/me/profile');
+      const profile = profileRes.data || {};
+      const payload = createCheckoutPayload({
+        items: cartItems,
+        customerId: profile.id_cliente || customer?.id || null,
+        customerEmail: profile.email || customer?.email || '',
+        customerDisplayName: profile.nombre || customer?.displayName || '',
+        customerPhone: profile.telefono || '',
+        customerSchool: profile.escuela || '',
+      });
+
+      await sendCheckoutViaWhatsApp(payload);
     } catch {
       toast.error('Error al generar la cotización');
     }
@@ -372,6 +380,7 @@ function CatalogPage() {
         onOpenCart={() => setCartOpen(true)}
         onOpenMobileMenu={() => setMobileMenuOpen(true)}
         onOpenOrders={handleOrdersClick}
+        onOpenProfile={handleProfileClick}
       />
 
       <main className="flex flex-1 flex-col">
@@ -440,9 +449,11 @@ function CatalogPage() {
         onSessionClick={handleSessionClick}
         onLogout={logout}
         onOpenOrders={handleOrdersClick}
+        onOpenProfile={handleProfileClick}
       />
 
       <MisOrdenesDrawer open={ordersOpen} onOpenChange={setOrdersOpen} />
+      <EditarPerfilDrawer open={profileOpen} onOpenChange={setProfileOpen} />
 
       <MobileSearchDrawer
         open={mobileSearchOpen}

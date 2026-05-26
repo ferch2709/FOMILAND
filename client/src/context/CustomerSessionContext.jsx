@@ -142,6 +142,35 @@ export function CustomerSessionProvider({ children }) {
     setIsPasswordRecovery(false);
   }, []);
 
+  const changePassword = useCallback(
+    async ({ currentPassword, newPassword }) => {
+      const email = customerSession?.customerEmail;
+      if (!email) {
+        throw new Error('No se pudo confirmar tu sesión. Vuelve a iniciar sesión.');
+      }
+
+      const { data: loginData, error: loginError } = await supabase.auth.signInWithPassword({
+        email,
+        password: currentPassword,
+      });
+
+      if (loginError) {
+        throw new Error('La contraseña actual no es correcta');
+      }
+
+      if (loginData.session?.access_token) {
+        setCustomerSession({
+          ...customerSession,
+          accessToken: loginData.session.access_token,
+        });
+      }
+
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw mapPasswordResetError(error);
+    },
+    [customerSession, setCustomerSession],
+  );
+
   const setPostAuthRedirect = useCallback((path) => {
     setStoredPostAuthRedirect(path);
   }, []);
@@ -204,6 +233,7 @@ export function CustomerSessionProvider({ children }) {
       consumePostAuthRedirect,
       requestPasswordReset,
       confirmPasswordReset,
+      changePassword,
       isPasswordRecovery,
     }),
     [
@@ -224,6 +254,7 @@ export function CustomerSessionProvider({ children }) {
       startLogin,
       requestPasswordReset,
       confirmPasswordReset,
+      changePassword,
       isPasswordRecovery,
     ],
   );

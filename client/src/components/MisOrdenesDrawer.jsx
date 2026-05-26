@@ -3,7 +3,7 @@ import { Dialog } from '@base-ui-components/react/dialog';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronRight, Download, Loader2, Receipt, Wallet, X } from 'lucide-react';
 import { customerApi } from '../lib/api';
-import { downloadSalePdf } from '../lib/salePdf';
+import { downloadRemisionPdf } from '../lib/remisionPdf';
 import { WhatsAppLogo } from './WhatsAppButton';
 import Skeleton from './ui/Skeleton';
 import { cn } from '../lib/cn';
@@ -36,16 +36,43 @@ function VentaRow({ venta, cliente }) {
     e.stopPropagation();
     setDownloading(true);
     try {
-      await downloadSalePdf({
+      let freshProfile = null;
+      try {
+        const profileRes = await customerApi.get('/me/profile');
+        freshProfile = profileRes.data;
+      } catch {
+        freshProfile = null;
+      }
+
+      const pdfCliente = {
+        ...venta.cliente,
+        ...cliente,
+        ...freshProfile,
+        nombre: freshProfile?.nombre ?? cliente?.nombre ?? venta.cliente?.nombre ?? 'Cliente',
+        telefono: freshProfile?.telefono ?? cliente?.telefono ?? venta.cliente?.telefono ?? null,
+        email: freshProfile?.email ?? cliente?.email ?? venta.cliente?.email ?? null,
+        escuela: freshProfile?.escuela ?? cliente?.escuela ?? venta.cliente?.escuela ?? null,
+      };
+
+      await downloadRemisionPdf({
         id_venta: venta.id_venta,
         fecha: venta.fecha,
         tipo_pago: venta.tipo_pago,
         total: venta.total,
-        cliente: { nombre: cliente?.nombre ?? 'Cliente', telefono: cliente?.telefono ?? null },
+        cliente_nombre: pdfCliente.nombre,
+        cliente_email: pdfCliente.email,
+        cliente_telefono: pdfCliente.telefono,
+        cliente_escuela: pdfCliente.escuela,
+        cliente: pdfCliente,
         productos: venta.productos.map((item) => ({
           nombre_producto: item.producto?.nombre_producto ?? `Producto ${item.id_producto}`,
           cantidad: item.cantidad,
           p_unitario_venta: item.p_unitario_venta,
+          imagen_url: item.imagen_url ?? item.producto?.imagen_url ?? null,
+          producto: {
+            ...item.producto,
+            imagen_url: item.producto?.imagen_url ?? item.imagen_url ?? null,
+          },
         })),
         abonos: venta.abonos,
         saldo_pendiente: venta.saldo_pendiente,
@@ -213,7 +240,7 @@ function VentaRow({ venta, cliente }) {
                   ) : (
                     <Download className="size-4" />
                   )}
-                  Descargar ticket
+                  Descargar remisión
                 </motion.button>
               </div>
             </motion.div>
@@ -241,24 +268,35 @@ function MisOrdenesDrawer({ open, onOpenChange }) {
 
     let cancelled = false;
 
-    async function fetchOrders() {
+    async function fetchData() {
       setLoading(true);
       setError('');
       setErrorCode(null);
       try {
-        const res = await customerApi.get('/me/orders');
-        if (!cancelled) setData(res.data);
+        const [ordersRes, profileRes] = await Promise.all([
+          customerApi.get('/me/orders'),
+          customerApi.get('/me/profile'),
+        ]);
+        if (!cancelled) {
+          setData({
+            ...ordersRes.data,
+            cliente: {
+              ...ordersRes.data.cliente,
+              ...profileRes.data,
+            },
+          });
+        }
       } catch (err) {
         if (!cancelled) {
           setErrorCode(err.status === 403 ? 'FORBIDDEN' : 'ERROR');
-          setError(err.message || 'No se pudo cargar el historial');
+          setError(err.message || 'No se pudo cargar la información');
         }
       } finally {
         if (!cancelled) setLoading(false);
       }
     }
 
-    fetchOrders();
+    fetchData();
     return () => {
       cancelled = true;
     };
@@ -296,28 +334,30 @@ function MisOrdenesDrawer({ open, onOpenChange }) {
           />
 
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
-            <div className="flex items-center gap-3">
-              <span className="flex size-9 items-center justify-center rounded-xl bg-primary-light text-primary">
-                <Receipt className="size-4" />
-              </span>
-              <div>
-                <Dialog.Title className="text-base font-bold text-slate-900">
-                  Mis órdenes
-                </Dialog.Title>
-                <Dialog.Description className="text-xs text-slate-500">
-                  {data
-                    ? `${data.ventas.length} ${data.ventas.length === 1 ? 'pedido' : 'pedidos'} registrados`
-                    : 'Historial de compras y adeudos'}
-                </Dialog.Description>
+          <div className="flex flex-col border-b border-slate-100">
+            <div className="flex items-center justify-between px-6 py-5">
+              <div className="flex items-center gap-3">
+                <span className="flex size-9 items-center justify-center rounded-xl bg-primary-light text-primary">
+                  <Receipt className="size-4" />
+                </span>
+                <div>
+                  <Dialog.Title className="text-base font-bold text-slate-900">
+                    Mis órdenes
+                  </Dialog.Title>
+                  <Dialog.Description className="text-xs text-slate-500">
+                    {data
+                      ? `${data.ventas.length} ${data.ventas.length === 1 ? 'pedido' : 'pedidos'} registrados`
+                      : 'Historial de compras y adeudos'}
+                  </Dialog.Description>
+                </div>
               </div>
+              <Dialog.Close
+                className="flex size-8 cursor-pointer items-center justify-center rounded-full text-slate-500 transition-colors duration-150 ease-out hover:bg-slate-100"
+                aria-label="Cerrar"
+              >
+                <X className="size-4" />
+              </Dialog.Close>
             </div>
-            <Dialog.Close
-              className="flex size-8 cursor-pointer items-center justify-center rounded-full text-slate-500 transition-colors duration-150 ease-out hover:bg-slate-100"
-              aria-label="Cerrar"
-            >
-              <X className="size-4" />
-            </Dialog.Close>
           </div>
 
           {/* Body */}
@@ -365,7 +405,7 @@ function MisOrdenesDrawer({ open, onOpenChange }) {
               </div>
             )}
 
-            {/* Empty */}
+            {/* Authenticated Content: Orders Tab (Empty) */}
             {!loading && !error && data && data.ventas.length === 0 && (
               <div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-6 py-12 text-center">
                 <p className="text-sm font-medium text-slate-700">Sin pedidos registrados</p>
@@ -373,7 +413,7 @@ function MisOrdenesDrawer({ open, onOpenChange }) {
               </div>
             )}
 
-            {/* Content */}
+            {/* Authenticated Content: Orders Tab (With Sales) */}
             {!loading && !error && data && data.ventas.length > 0 && (
               <>
                 {/* Saldo pendiente total */}

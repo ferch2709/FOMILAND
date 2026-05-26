@@ -110,6 +110,8 @@ export function createCheckoutPayload({
   customerId = null,
   customerEmail = '',
   customerDisplayName = '',
+  customerPhone = '',
+  customerSchool = '',
 }) {
   const generatedDate = new Date();
   const normalizedItems = items.map((item) => {
@@ -136,6 +138,8 @@ export function createCheckoutPayload({
     customerId: customerId || null,
     customerEmail: customerEmail.trim() || null,
     customerDisplayName: customerDisplayName.trim() || null,
+    customerPhone: customerPhone.trim() || null,
+    customerSchool: customerSchool.trim() || null,
     items: normalizedItems,
     total,
     totalItems,
@@ -155,6 +159,12 @@ export function buildCheckoutMessage(payload) {
     lines.push(`Cliente: ${payload.customerDisplayName}`);
   } else if (payload.customerEmail) {
     lines.push(`Correo: ${payload.customerEmail}`);
+  }
+  if (payload.customerPhone) {
+    lines.push(`Telefono: ${payload.customerPhone}`);
+  }
+  if (payload.customerSchool) {
+    lines.push(`Escuela: ${payload.customerSchool}`);
   }
 
   lines.push('', 'Productos:');
@@ -189,9 +199,13 @@ function payloadToVenta(payload) {
     cliente: {
       nombre: payload.customerDisplayName || 'Público general',
       email: payload.customerEmail || '',
-      escuela: '',
-      telefono: '',
+      escuela: payload.customerSchool || '',
+      telefono: payload.customerPhone || '',
     },
+    cliente_nombre: payload.customerDisplayName || 'Público general',
+    cliente_email: payload.customerEmail || '',
+    cliente_escuela: payload.customerSchool || '',
+    cliente_telefono: payload.customerPhone || '',
     productos: payload.items.map((item) => ({
       cantidad: item.quantity,
       p_unitario_venta: item.unitPrice,

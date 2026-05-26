@@ -50,6 +50,8 @@ async function attachCustomer(req, _res, next) {
       id_usuario: dbUser.id_usuario,
       nombre: cliente.nombre,
       email: cliente.email,
+      telefono: cliente.telefono,
+      escuela: cliente.escuela,
       supabase_uid: user.id,
     };
 

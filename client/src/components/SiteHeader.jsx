@@ -29,6 +29,7 @@ function SiteHeader({
   onOpenCart,
   onOpenMobileMenu,
   onOpenOrders,
+  onOpenProfile,
 }) {
   return (
     <header className="sticky top-0 z-40 bg-white shadow-sm">
@@ -94,6 +95,14 @@ function SiteHeader({
                         >
                           <Receipt className="size-4" />
                           Mis órdenes
+                        </button>
+                        <button
+                          type="button"
+                          onClick={onOpenProfile}
+                          className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-600 transition-colors duration-150 ease-out hover:bg-slate-50 hover:text-slate-900"
+                        >
+                          <User className="size-4" />
+                          Editar perfil
                         </button>
                         <button
                           type="button"

@@ -242,10 +242,12 @@ function DateBox({ label, value }) {
 }
 
 function Field({ label, value, right }) {
+  const displayValue = value === undefined || value === null || value === '' ? '—' : String(value);
+
   return (
     <View style={right ? s.fieldCellRight : s.fieldCell}>
       <Text style={s.fieldLabel}>{label}</Text>
-      <Text style={s.fieldValue}>{value}</Text>
+      <Text style={s.fieldValue}>{displayValue}</Text>
     </View>
   );
 }
@@ -314,6 +316,13 @@ function RemisionDocument({ venta, selloDataUrl, imageDataUrls }) {
   const mes = fechaParts.find((p) => p.type === 'month').value;
   const año = fechaParts.find((p) => p.type === 'year').value;
   const cliente = venta.cliente ?? {};
+  const clienteNombre = cliente.nombre ?? venta.cliente_nombre ?? venta.nombre_cliente ?? '';
+  const clienteEmail = cliente.email ?? venta.cliente_email ?? venta.email ?? '';
+  const clienteEscuela =
+    cliente.escuela ?? venta.cliente_escuela ?? venta.escuela ?? venta.escuela_cliente ?? '';
+  const clienteTelefono =
+    cliente.telefono ?? venta.cliente_telefono ?? venta.telefono ?? venta.telefono_cliente ?? '';
+  const clienteTelefonoDisplay = formatMxPhone(clienteTelefono) || clienteTelefono;
   const total = venta.productos.reduce(
     (sum, item) => sum + Number(item.cantidad) * Number(item.p_unitario_venta),
     0,
@@ -331,14 +340,14 @@ function RemisionDocument({ venta, selloDataUrl, imageDataUrls }) {
 
         {/* Nombre / Escuela */}
         <View style={s.fieldRow}>
-          <Field label="NOMBRE" value={cliente.nombre || '—'} />
-          <Field label="ESCUELA" value={cliente.escuela || 'N/A'} right />
+          <Field label="NOMBRE" value={clienteNombre} />
+          <Field label="ESCUELA" value={clienteEscuela} right />
         </View>
 
         {/* Correo / Tel */}
         <View style={s.fieldRow}>
-          <Field label="CORREO" value={cliente.email || '—'} />
-          <Field label="TEL." value={formatMxPhone(cliente.telefono ?? '') || '—'} right />
+          <Field label="CORREO" value={clienteEmail} />
+          <Field label="TEL." value={clienteTelefonoDisplay} right />
         </View>
 
         {/* Fecha */}
@@ -403,11 +412,13 @@ async function loadImageAsDataUrl(url) {
   }
 }
 
+function resolveProductImageUrl(item) {
+  return item?.producto?.imagen_url ?? item?.imagen_url ?? item?.producto?.imagen ?? item?.imagen ?? null;
+}
+
 export async function buildRemisionPdfBlob(venta) {
   const [imageDataUrls, selloDataUrl] = await Promise.all([
-    Promise.all(
-      venta.productos.map((item) => loadImageAsDataUrl(item.producto?.imagen_url ?? null)),
-    ),
+    Promise.all(venta.productos.map((item) => loadImageAsDataUrl(resolveProductImageUrl(item)))),
     loadImageAsDataUrl('/sello.png'),
   ]);
 
